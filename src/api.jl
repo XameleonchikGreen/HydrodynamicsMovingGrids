@@ -3,6 +3,7 @@ function simulate(
     config::ProblemConfig,
     method::NumericalMethod;
     birth_nodes::Bool = false,
+    kill_nodes::Bool = false,
     exact_solution::Union{Nothing,Function} = nothing,
     error_norm::Union{Nothing,ErrorNorm} = nothing,
     snapshot_step::Union{Nothing,BigFloat} = nothing
@@ -44,6 +45,7 @@ function simulate(
         config,
         method;
         birth_nodes = birth_nodes,
+        kill_nodes = kill_nodes,
         hooks = hooks
     )
 

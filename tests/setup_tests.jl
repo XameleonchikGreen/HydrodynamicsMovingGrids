@@ -1,3 +1,9 @@
+const TESTS_CSV = joinpath(@__DIR__, "tests.csv")
+const X_L = BigFloat(-1)
+const X_R = BigFloat(1)
+
+default_grid(::Type{T}, N::Integer) where T <: GridType = Grid(T, N, X_L, X_R)
+
 function load_tests(filepath::String)::DataFrame
     df = CSV.read(filepath, DataFrame)
 

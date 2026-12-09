@@ -8,6 +8,8 @@ include(joinpath(@__DIR__, "..", "GasDynamics.jl"))
 using .GasDynamics
 
 include("setup_tests.jl")
+include("figures.jl")
+include("cases.jl")
 include("plotting.jl")
 include("plotting_err.jl")
 
@@ -18,65 +20,26 @@ function run_plot(
     test_case::Union{Int,Symbol},
     mesh_velocity_alg::Symbol,
     birth_nodes::Bool,
-    take_snapshots::Bool;
-    save_tiff::Bool=false
+    kill_nodes::Bool,
+    take_snapshots::Bool,
+    snapshot_step::BigFloat=BigFloat("2e-3"),
+    norm::Union{Nothing,GasDynamics.ErrorNorm}=nothing,
 ) where T <: GridType
-
-    outdir = joinpath(@__DIR__, "..", "images", "$(test_case)_$(mesh_velocity_alg)")
-
     simulate_and_plot(
-        T,
-        test_case,
-        n_cells,
-        method,
-        mesh_velocity_alg;
-        birth_nodes=birth_nodes,
-        snapshots=take_snapshots,
-        outdir = outdir,
-        save_tiff = save_tiff
-    )
-
+        T, test_case, n_cells, method, mesh_velocity_alg,
+        outdir_for(test_case, mesh_velocity_alg),
+        birth_nodes, kill_nodes, norm,
+        take_snapshots ? snapshot_step : nothing)
     return nothing
 end
 
 function run_err(
     ns_cells::Vector{Int},
     test_case::Int,
-    mesh_velocity_alg::Symbol;
-    save_tiff::Bool=false
-)
-
-    outdir = joinpath(@__DIR__, "..", "images", "$(test_case)_$(mesh_velocity_alg)")
-
-    simulate_and_plot_err(
-        test_case,
-        ns_cells,
-        mesh_velocity_alg;
-        outdir = outdir,
-        save_tiff = save_tiff
-    )
-
-    return nothing
-end
-
-function run_and_print_err(
-    method::NumericalMethod,
-    ::Type{T},
-    n_cells::Int,
-    test_case::Int,
     mesh_velocity_alg::Symbol,
-    birth_nodes::Bool
-) where T <: GridType
-
-
-    simulate_and_print_err(
-        T,
-        test_case,
-        n_cells,
-        method,
-        mesh_velocity_alg;
-        birth_nodes=birth_nodes
-    )
-
+    norm::GasDynamics.ErrorNorm=GasDynamics.L1,
+)
+    simulate_err(test_case, ns_cells, mesh_velocity_alg, ERR_VARIANTS, norm,
+                 outdir_for(test_case, mesh_velocity_alg))
     return nothing
 end

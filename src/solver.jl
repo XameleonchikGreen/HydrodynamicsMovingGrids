@@ -34,6 +34,7 @@ function solve!(
     config::ProblemConfig,
     method::NumericalMethod;
     birth_nodes::Bool=false,
+    kill_nodes::Bool=false,
     hooks::HookSet = HookSet()
 )
     add_ghost_cells!(solution, config)
@@ -58,6 +59,7 @@ function solve!(
             ]
         )
 
+        kill_nodes && kill_nodes!(solution, config, Δx)
         birth_nodes && birth_nodes!(solution, config, Δx)
 
         Δt = calculate_Δt(solution, config)
