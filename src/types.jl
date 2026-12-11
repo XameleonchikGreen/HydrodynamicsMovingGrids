@@ -29,8 +29,12 @@ abstract type NumericalMethod end
 struct GodunovScheme <: NumericalMethod end
 struct MUSCLScheme <: NumericalMethod end
 
-method_name(::GodunovScheme) = "Godunov"
-method_name(::MUSCLScheme) = "MUSCL"
+method_name(::GodunovScheme, birth_nodes, kill_nodes) = "Godunov" * 
+    (birth_nodes ? ", birth" : "") * 
+    (kill_nodes ? ", kill" : "")
+method_name(::MUSCLScheme, birth_nodes, kill_nodes) = "MUSCL" *
+    (birth_nodes ? ", birth" : "") * 
+    (kill_nodes ? ", kill" : "")
 
 
 mutable struct Grid{T<:GridType}

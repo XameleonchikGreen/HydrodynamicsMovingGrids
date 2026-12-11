@@ -1,4 +1,4 @@
-using Plots
+using CairoMakie
 using LaTeXStrings
 using CSV
 using DataFrames

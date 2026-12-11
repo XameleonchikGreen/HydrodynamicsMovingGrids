@@ -1,10 +1,12 @@
 function create_simulation_progress(
     grid::Grid{T},
-    method::NumericalMethod
+    method::NumericalMethod,
+    birth_nodes::Bool,
+    kill_nodes::Bool
 ) where T <: GridType
     return ProgressUnknown(
         dt=0.2,
-        desc=method_name(method) * ", " * 
+        desc=method_name(method, birth_nodes, kill_nodes) * ", " * 
             grid_name(T) * ", N = $(length(grid.nodes) - 1), iteration:",
         output=stdout,
         showspeed=true
@@ -42,7 +44,7 @@ function solve!(
     Δx = min_step(solution.grid)
     Δt = calculate_Δt(solution, config)
 
-    progress = create_simulation_progress(solution.grid, method)
+    progress = create_simulation_progress(solution.grid, method, birth_nodes, kill_nodes)
 
     while solution.t < config.t_max
         solution = step!(method, solution, config, Δt)

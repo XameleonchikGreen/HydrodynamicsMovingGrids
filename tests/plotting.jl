@@ -1,16 +1,17 @@
 const FIELD_LABELS = (L"\rho", L"u", L"p", L"\varepsilon")
 const ψ_TOL = BigFloat("1e-5")
 
-function plot_field(x_ex, y_ex, x, y_n, ψ_scaled, label)
-    p = plot(x_ex, Float64.(y_ex); FIELD_STYLE..., ylabel=label)
+function plot_field!(ax, x_ex, y_ex, x, y_n, ψ_scaled, label)
+    ax.ylabel = label
     if ψ_scaled !== nothing
         lo = min(minimum(y_ex), minimum(y_n))
         hi = max(maximum(y_ex), maximum(y_n))
-        plot!(p, x, Float64.(ψ_scaled .* (hi - lo) .+ lo);
-              FIELD_SERIES..., c=C_BLUE, linestyle=:dash, linewidth=1)
+        lines!(ax, x, Float64.(ψ_scaled .* (hi - lo) .+ lo);
+              color = C_BLUE, linewidth = 2, linestyle = :dash)
     end
-    scatter!(p, x, Float64.(y_n); FIELD_SERIES..., c=C_BLACK)
-    return p
+    lines!(ax, x_ex, Float64.(y_ex); color = C_ORANGE, linewidth = 4)
+    scatter!(ax, x, Float64.(y_n); color = C_BLACK)
+    return ax
 end
 
 function plot_solution_fields(cells_ex, cells, exact, numerical, ψ)
@@ -18,9 +19,15 @@ function plot_solution_fields(cells_ex, cells, exact, numerical, ψ)
     x = Float64.(cells)
     ψ_min, ψ_max = extrema(ψ)
     ψ_scaled = ψ_max - ψ_min > ψ_TOL ? (ψ .- ψ_min) ./ (ψ_max - ψ_min) : nothing
-    panels = [plot_field(x_ex, y_ex, x, y_n, ψ_scaled, label)
-              for (y_ex, y_n, label) in zip(exact, numerical, FIELD_LABELS)]
-    return plot(panels...; layout=(2, 2), size=(800, 450), dpi=DPI)
+
+    return with_theme(FIELD_THEME) do
+        fig = Figure(size = (1200, 600))
+        for (k, (y_ex, y_n, label)) in enumerate(zip(exact, numerical, FIELD_LABELS))
+            i, j = fldmod1(k, 2)
+            plot_field!(Axis(fig[i, j]; xlabel = L"x"), x_ex, y_ex, x, y_n, ψ_scaled, label)
+        end
+        fig
+    end
 end
 
 function save_quants(cells_ex, cells, exact, numerical, ψ, path)
@@ -52,13 +59,16 @@ end
 
 function plot_snapshots(snapshots, max_id, N)
     t, xs = collect_trajectories(snapshots, max_id)
-    p = plot(; FIELD_STYLE..., ylabel=L"t", margin=5Plots.mm, size=(900, 500))
-    for id in 1:max_id
-        all(ismissing, xs[id]) && continue
-        plot!(p, coalesce.(xs[id], NaN), t;
-              FIELD_SERIES..., c = id ≤ N + 1 ? C_BLUE : C_ORANGE)
+    return with_theme(FIELD_THEME) do
+        fig = Figure(size = (1200, 400))
+        ax = Axis(fig[1, 1]; xlabel = L"x", ylabel = L"t")
+        for id in 1:max_id
+            all(ismissing, xs[id]) && continue
+            lines!(ax, coalesce.(xs[id], NaN), t;
+                   color = id ≤ N + 1 ? C_BLUE : C_ORANGE)
+        end
+        fig
     end
-    return p
 end
 
 function save_trajectories(snapshots, max_id, N, path)
@@ -95,8 +105,8 @@ function simulate_and_plot(
     ψ = 1 ./ result.solution.grid.ψs
     p = plot_solution_fields(cells_ex, cells, exact, numerical, ψ)
 
-    mname = GasDynamics.method_name(method)
-    path = save_figure(p, run_label(mname, N, T, birth_nodes, kill_nodes), outdir)
+    mname = GasDynamics.method_name(method, birth_nodes, kill_nodes)
+    path = save_figure(p, run_label(mname, N, T), outdir)
     save_quants(cells_ex, cells, exact, numerical, ψ, path)
     display(p)
 
@@ -106,7 +116,7 @@ function simulate_and_plot(
         p_traj = plot_snapshots(snaps, grid.max_id, N)
         save_figure(
             p_traj,
-            run_label(mname * "_Trajectories", N, T, birth_nodes, kill_nodes),
+            run_label(mname * "_Trajectories", N, T),
             outdir
         )
         save_trajectories(snaps, grid.max_id, N, path)
